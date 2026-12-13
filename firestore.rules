@@ -1,0 +1,309 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isOwnerAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email == 'lhwdbfarzananaaheed@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             data.gender in ['Boy', 'Girl', 'Non-Binary'] &&
+             data.lookingFor in ['All', 'Boy', 'Girl'] &&
+             data.age is int && data.age >= 18 && data.age <= 99 &&
+             data.city is string && data.city.size() >= 1 && data.city.size() <= 60 &&
+             data.bio is string && data.bio.size() <= 300 &&
+             data.registrationFee is int && data.registrationFee == 500 &&
+             data.registrationStatus in ['PENDING', 'ACTIVE'] &&
+             (!('paymentMethod' in data) || (data.paymentMethod in ['BANK_TRANSFER', 'PASS'])) &&
+             (!('paymentReference' in data) || (data.paymentReference is string && data.paymentReference.size() <= 80)) &&
+             (!('defaultMood' in data) || (data.defaultMood is string && data.defaultMood.size() <= 30));
+    }
+
+    function isValidRegistrationBank(data) {
+      return data.bankName is string && data.bankName.size() >= 2 && data.bankName.size() <= 60 &&
+             data.accountHolderName is string && data.accountHolderName.size() >= 2 && data.accountHolderName.size() <= 80 &&
+             data.accountNumber is string && data.accountNumber.size() >= 4 && data.accountNumber.size() <= 40 &&
+             data.routingOrIfsc is string && data.routingOrIfsc.size() >= 2 && data.routingOrIfsc.size() <= 30 &&
+             data.upiId is string && data.upiId.size() <= 80 &&
+             data.instructions is string && data.instructions.size() <= 240 &&
+             data.registrationFee is int && data.registrationFee == 500 &&
+             data.enabled is bool &&
+             data.updatedByEmail is string && data.updatedByEmail == request.auth.token.email;
+    }
+
+    function isValidCompanionProfile(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 50 &&
+             data.age is int && data.age >= 18 && data.age <= 99 &&
+             data.gender in ['Boy', 'Girl'] &&
+             data.lookingFor in ['All', 'Boy', 'Girl'] &&
+             data.vibeTag is string && data.vibeTag.size() >= 2 && data.vibeTag.size() <= 40 &&
+             data.bio is string && data.bio.size() >= 10 && data.bio.size() <= 300 &&
+             data.city is string && data.city.size() >= 2 && data.city.size() <= 60 &&
+             data.hourlyRate is int && data.hourlyRate >= 100 && data.hourlyRate <= 5000 &&
+             data.interests is list && data.interests.size() <= 6 &&
+             (data.interests.size() == 0 || data.interests[0] is string) &&
+             data.discoverable is bool &&
+             data.registrationStatus == 'ACTIVE' &&
+             data.avatarKey is string && data.avatarKey.size() >= 1 && data.avatarKey.size() <= 40;
+    }
+
+    function isValidMatch(data) {
+      return data.companionId is string && data.companionId.size() >= 1 && data.companionId.size() <= 128 &&
+             data.companionName is string && data.companionName.size() >= 1 && data.companionName.size() <= 60 &&
+             data.companionGender in ['Boy', 'Girl'] &&
+             data.companionVibe is string && data.companionVibe.size() >= 1 && data.companionVibe.size() <= 60 &&
+             data.avatarKey is string && data.avatarKey.size() >= 1 && data.avatarKey.size() <= 40 &&
+             data.currentMood is string && data.currentMood.size() >= 1 && data.currentMood.size() <= 30 &&
+             data.moodIntensity is int && data.moodIntensity >= 1 && data.moodIntensity <= 5 &&
+             data.moodNote is string && data.moodNote.size() <= 240 &&
+             data.preferredTone in ['Comfort', 'Advice', 'Enthusiasm', 'Balanced'] &&
+             data.lastMessage is string && data.lastMessage.size() <= 300 &&
+             data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 100000;
+    }
+
+    function isValidChatMessage(data) {
+      return data.sender in ['USER', 'AI'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 3000 &&
+             data.moodTag is string && data.moodTag.size() <= 30 &&
+             data.toneUsed is string && data.toneUsed.size() <= 40;
+    }
+
+    function isValidBooking(data) {
+      return data.companionId is string && data.companionId.size() >= 1 && data.companionId.size() <= 128 &&
+             data.companionName is string && data.companionName.size() >= 1 && data.companionName.size() <= 60 &&
+             data.companionGender in ['Boy', 'Girl'] &&
+             data.avatarKey is string && data.avatarKey.size() >= 1 && data.avatarKey.size() <= 40 &&
+             data.activityType is string && data.activityType.size() >= 2 && data.activityType.size() <= 60 &&
+             data.dateLabel is string && data.dateLabel.size() >= 2 && data.dateLabel.size() <= 40 &&
+             data.timeSlot is string && data.timeSlot.size() >= 2 && data.timeSlot.size() <= 40 &&
+             data.durationHours is int && data.durationHours >= 1 && data.durationHours <= 8 &&
+             data.hourlyRate is int && data.hourlyRate >= 100 && data.hourlyRate <= 5000 &&
+             data.totalCost is int && data.totalCost == data.durationHours * data.hourlyRate &&
+             data.moodAtBooking is string && data.moodAtBooking.size() >= 1 && data.moodAtBooking.size() <= 30 &&
+             data.notes is string && data.notes.size() <= 300 &&
+             data.status in ['CONFIRMED', 'COMPLETED', 'CANCELLED'];
+    }
+
+    function isValidMoodLog(data) {
+      return data.mood is string && data.mood.size() >= 1 && data.mood.size() <= 30 &&
+             data.intensity is int && data.intensity >= 1 && data.intensity <= 5 &&
+             data.note is string && data.note.size() <= 240 &&
+             data.companionId is string && data.companionId.size() >= 1 && data.companionId.size() <= 128 &&
+             data.companionName is string && data.companionName.size() >= 1 && data.companionName.size() <= 60 &&
+             data.preferredTone is string && data.preferredTone.size() >= 1 && data.preferredTone.size() <= 30;
+    }
+
+    // 1. User Account & 500 Registration Pass (Owner-isolated; stores PII safely)
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'gender', 'lookingFor', 'age', 'city', 'bio', 'registrationFee', 'registrationStatus', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'gender', 'lookingFor', 'age', 'city', 'bio', 'registrationFee', 'registrationStatus', 'paymentMethod', 'paymentReference', 'defaultMood', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'gender', 'lookingFor', 'age', 'city', 'bio', 'defaultMood', 'updatedAt']) ||
+                         (
+                           existing().registrationStatus == 'PENDING' &&
+                           incoming().registrationStatus == 'ACTIVE' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'gender', 'lookingFor', 'age', 'city', 'bio', 'registrationStatus', 'paymentMethod', 'paymentReference', 'defaultMood', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // 2. Matched Companions & Active Mood Check-In State
+      match /matches/{matchId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(matchId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(matchId) &&
+                         incoming().keys().hasAll(['companionId', 'companionName', 'companionGender', 'companionVibe', 'avatarKey', 'currentMood', 'moodIntensity', 'moodNote', 'preferredTone', 'lastMessage', 'messageCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['companionId', 'companionName', 'companionGender', 'companionVibe', 'avatarKey', 'currentMood', 'moodIntensity', 'moodNote', 'preferredTone', 'lastMessage', 'messageCount', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidMatch(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(matchId) &&
+                         isValidMatch(incoming()) &&
+                         incoming().companionId == existing().companionId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['currentMood', 'moodIntensity', 'moodNote', 'preferredTone', 'lastMessage', 'messageCount', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(matchId);
+
+        // 3. Mood-Adaptive Conversation Messages
+        match /messages/{messageId} {
+          allow get: if isOwner(userId) && isValidId(userId) && isValidId(matchId) && isValidId(messageId);
+          allow list: if isOwner(userId) && isValidId(userId) && isValidId(matchId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(userId) &&
+                           isValidId(matchId) &&
+                           isValidId(messageId) &&
+                           exists(/databases/$(database)/documents/users/$(userId)/matches/$(matchId)) &&
+                           incoming().keys().hasAll(['sender', 'text', 'moodTag', 'toneUsed', 'createdAt']) &&
+                           incoming().keys().hasOnly(['sender', 'text', 'moodTag', 'toneUsed', 'createdAt']) &&
+                           incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                           isValidChatMessage(incoming());
+
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(userId) && isValidId(matchId) && isValidId(messageId);
+        }
+      }
+
+      // 4. Rented Friend / Date Bookings
+      match /bookings/{bookingId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(bookingId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(bookingId) &&
+                         incoming().status == 'CONFIRMED' &&
+                         incoming().keys().hasAll(['companionId', 'companionName', 'companionGender', 'avatarKey', 'activityType', 'dateLabel', 'timeSlot', 'durationHours', 'hourlyRate', 'totalCost', 'moodAtBooking', 'notes', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['companionId', 'companionName', 'companionGender', 'avatarKey', 'activityType', 'dateLabel', 'timeSlot', 'durationHours', 'hourlyRate', 'totalCost', 'moodAtBooking', 'notes', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidBooking(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(bookingId) &&
+                         isValidBooking(incoming()) &&
+                         existing().status == 'CONFIRMED' &&
+                         incoming().status in ['COMPLETED', 'CANCELLED'] &&
+                         incoming().companionId == existing().companionId &&
+                         incoming().totalCost == existing().totalCost &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(bookingId);
+      }
+
+      // 5. Mood Check-In History
+      match /mood_logs/{moodLogId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(moodLogId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(moodLogId) &&
+                         incoming().keys().hasAll(['mood', 'intensity', 'note', 'companionId', 'companionName', 'preferredTone', 'createdAt']) &&
+                         incoming().keys().hasOnly(['mood', 'intensity', 'note', 'companionId', 'companionName', 'preferredTone', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidMoodLog(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(moodLogId);
+      }
+    }
+
+    // 6. Public Non-PII Companion & Dating Cards (Only active 500-registered & discoverable profiles)
+    match /companion_profiles/{profileId} {
+      allow get: if isSignedIn() && isValidId(profileId) &&
+                    ((existing().discoverable == true && existing().registrationStatus == 'ACTIVE') ||
+                     existing().ownerId == request.auth.uid);
+
+      allow list: if isSignedIn() &&
+                     resource.data.discoverable == true &&
+                     resource.data.registrationStatus == 'ACTIVE';
+
+      allow create: if isSignedIn() &&
+                       isValidId(profileId) &&
+                       profileId == request.auth.uid &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().keys().hasAll(['ownerId', 'displayName', 'age', 'gender', 'lookingFor', 'vibeTag', 'bio', 'city', 'hourlyRate', 'interests', 'discoverable', 'registrationStatus', 'avatarKey', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerId', 'displayName', 'age', 'gender', 'lookingFor', 'vibeTag', 'bio', 'city', 'hourlyRate', 'interests', 'discoverable', 'registrationStatus', 'avatarKey', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidCompanionProfile(incoming()) &&
+                       exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+                       get(/databases/$(database)/documents/users/$(request.auth.uid)).data.registrationStatus == 'ACTIVE';
+
+      allow update: if isSignedIn() &&
+                       isValidId(profileId) &&
+                       isValidCompanionProfile(incoming()) &&
+                       existing().ownerId == request.auth.uid &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'age', 'gender', 'lookingFor', 'vibeTag', 'bio', 'city', 'hourlyRate', 'interests', 'discoverable', 'avatarKey', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(profileId) && existing().ownerId == request.auth.uid;
+    }
+
+    // 7. Owner-Managed Registration Fee Receiving Bank Account
+    match /app_settings/{settingId} {
+      allow get: if isSignedIn() &&
+                    settingId == 'registration_bank' &&
+                    (resource == null || existing().enabled == true || isOwnerAdmin());
+      allow list: if false;
+
+      allow create: if isOwnerAdmin() &&
+                       settingId == 'registration_bank' &&
+                       incoming().keys().hasAll(['bankName', 'accountHolderName', 'accountNumber', 'routingOrIfsc', 'upiId', 'instructions', 'registrationFee', 'enabled', 'updatedByEmail', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['bankName', 'accountHolderName', 'accountNumber', 'routingOrIfsc', 'upiId', 'instructions', 'registrationFee', 'enabled', 'updatedByEmail', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidRegistrationBank(incoming());
+
+      allow update: if isOwnerAdmin() &&
+                       settingId == 'registration_bank' &&
+                       isValidRegistrationBank(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['bankName', 'accountHolderName', 'accountNumber', 'routingOrIfsc', 'upiId', 'instructions', 'registrationFee', 'enabled', 'updatedByEmail', 'updatedAt']);
+
+      allow delete: if isOwnerAdmin() && settingId == 'registration_bank';
+    }
+  }
+}

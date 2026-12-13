@@ -1,0 +1,6 @@
+{
+  "name": "Blind Date",
+  "description": "Blind Date social, dating & companion app with Boy & Girl companions, mood check-ins, adaptive emotional support, and hangout session bookings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,167 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private user account, dating preferences, and universal 500 registration fee pass status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the account owner." },
+        "displayName": { "type": "string", "description": "User display name (1-60 chars)." },
+        "email": { "type": "string", "description": "Private account email (stored only under owner-isolated /users/{userId})." },
+        "gender": { "type": "string", "enum": ["Boy", "Girl", "Non-Binary"], "description": "User gender identity." },
+        "lookingFor": { "type": "string", "enum": ["All", "Boy", "Girl"], "description": "Preferred companion or dating gender." },
+        "age": { "type": "integer", "description": "User age (18-99)." },
+        "city": { "type": "string", "description": "User city." },
+        "bio": { "type": "string", "description": "Short personal bio (0-300 chars)." },
+        "registrationFee": { "type": "integer", "description": "Flat universal registration fee (500 for everyone)." },
+        "registrationStatus": { "type": "string", "enum": ["PENDING", "ACTIVE"], "description": "Whether the 500 registration pass is active." },
+        "paymentMethod": { "type": "string", "enum": ["BANK_TRANSFER", "PASS"], "description": "Optional registration payment method." },
+        "paymentReference": { "type": "string", "description": "Optional bank transfer UTR or reference ID." },
+        "defaultMood": { "type": "string", "description": "Optional last selected emotional mood." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "gender", "lookingFor", "age", "city", "bio", "registrationFee", "registrationStatus", "createdAt", "updatedAt"]
+    },
+    "RegistrationBankSettings": {
+      "title": "RegistrationBankSettings",
+      "description": "Owner-configured receiving bank account details for the flat 500 registration fee.",
+      "type": "object",
+      "properties": {
+        "bankName": { "type": "string", "description": "Bank name." },
+        "accountHolderName": { "type": "string", "description": "Account title or holder name." },
+        "accountNumber": { "type": "string", "description": "Bank account number or IBAN." },
+        "routingOrIfsc": { "type": "string", "description": "IFSC, branch, or routing code." },
+        "upiId": { "type": "string", "description": "Optional UPI or wallet handle." },
+        "instructions": { "type": "string", "description": "Transfer instructions for registering members." },
+        "registrationFee": { "type": "integer", "description": "Universal flat registration fee (500)." },
+        "enabled": { "type": "boolean", "description": "Whether bank transfer instructions are active." },
+        "updatedByEmail": { "type": "string", "description": "Verified owner email who saved the settings." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["bankName", "accountHolderName", "accountNumber", "routingOrIfsc", "upiId", "instructions", "registrationFee", "enabled", "updatedByEmail", "createdAt", "updatedAt"]
+    },
+    "CompanionProfile": {
+      "title": "CompanionProfile",
+      "description": "Public, non-PII dating and rented-friend profile card for Boy/Girl discovery.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "Firebase Auth UID of the profile creator." },
+        "displayName": { "type": "string", "description": "Public first name or nickname." },
+        "age": { "type": "integer", "description": "Age (18-99)." },
+        "gender": { "type": "string", "enum": ["Boy", "Girl"], "description": "Boy or Girl companion category." },
+        "lookingFor": { "type": "string", "enum": ["All", "Boy", "Girl"], "description": "Matching preference." },
+        "vibeTag": { "type": "string", "description": "Primary hangout or dating vibe." },
+        "bio": { "type": "string", "description": "Public bio (10-300 chars)." },
+        "city": { "type": "string", "description": "City name." },
+        "hourlyRate": { "type": "integer", "description": "Session rate (100-5000)." },
+        "interests": { "type": "array", "description": "Up to 6 interest tags." },
+        "discoverable": { "type": "boolean", "description": "Whether the card appears in public discovery." },
+        "registrationStatus": { "type": "string", "enum": ["ACTIVE"], "description": "Verified 500 registration status." },
+        "avatarKey": { "type": "string", "description": "Avatar artwork identifier." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["ownerId", "displayName", "age", "gender", "lookingFor", "vibeTag", "bio", "city", "hourlyRate", "interests", "discoverable", "registrationStatus", "avatarKey", "createdAt", "updatedAt"]
+    },
+    "CompanionMatch": {
+      "title": "CompanionMatch",
+      "description": "Matched companion conversation thread with current mood check-in context.",
+      "type": "object",
+      "properties": {
+        "companionId": { "type": "string", "description": "Companion identifier." },
+        "companionName": { "type": "string", "description": "Companion display name." },
+        "companionGender": { "type": "string", "enum": ["Boy", "Girl"], "description": "Companion gender." },
+        "companionVibe": { "type": "string", "description": "Companion vibe or personality summary." },
+        "avatarKey": { "type": "string", "description": "Avatar key." },
+        "currentMood": { "type": "string", "description": "User mood selected at conversation start." },
+        "moodIntensity": { "type": "integer", "description": "Mood intensity from 1 to 5." },
+        "moodNote": { "type": "string", "description": "Optional context note from mood check-in." },
+        "preferredTone": { "type": "string", "enum": ["Comfort", "Advice", "Enthusiasm", "Balanced"], "description": "Desired AI partner tone." },
+        "lastMessage": { "type": "string", "description": "Preview of last conversation message." },
+        "messageCount": { "type": "integer", "description": "Total messages in this conversation." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["companionId", "companionName", "companionGender", "companionVibe", "avatarKey", "currentMood", "moodIntensity", "moodNote", "preferredTone", "lastMessage", "messageCount", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Single message in a mood-aware companion conversation.",
+      "type": "object",
+      "properties": {
+        "sender": { "type": "string", "enum": ["USER", "AI"], "description": "Message author." },
+        "text": { "type": "string", "description": "Message body (1-3000 chars)." },
+        "moodTag": { "type": "string", "description": "Active mood label during this message." },
+        "toneUsed": { "type": "string", "description": "Adapted AI tone badge (e.g. Comfort, Advice, Enthusiasm)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["sender", "text", "moodTag", "toneUsed", "createdAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Rented friend or dating hangout booking session.",
+      "type": "object",
+      "properties": {
+        "companionId": { "type": "string", "description": "Companion identifier." },
+        "companionName": { "type": "string", "description": "Companion name." },
+        "companionGender": { "type": "string", "enum": ["Boy", "Girl"], "description": "Companion gender." },
+        "avatarKey": { "type": "string", "description": "Avatar key." },
+        "activityType": { "type": "string", "description": "Selected hangout or date activity." },
+        "dateLabel": { "type": "string", "description": "Scheduled date string." },
+        "timeSlot": { "type": "string", "description": "Scheduled time slot." },
+        "durationHours": { "type": "integer", "description": "Session duration in hours (1-8)." },
+        "hourlyRate": { "type": "integer", "description": "Hourly session rate." },
+        "totalCost": { "type": "integer", "description": "Total booking cost (durationHours * hourlyRate)." },
+        "moodAtBooking": { "type": "string", "description": "User mood at time of booking." },
+        "notes": { "type": "string", "description": "Optional hangout notes." },
+        "status": { "type": "string", "enum": ["CONFIRMED", "COMPLETED", "CANCELLED"], "description": "Booking lifecycle status." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["companionId", "companionName", "companionGender", "avatarKey", "activityType", "dateLabel", "timeSlot", "durationHours", "hourlyRate", "totalCost", "moodAtBooking", "notes", "status", "createdAt", "updatedAt"]
+    },
+    "MoodLog": {
+      "title": "MoodLog",
+      "description": "Mood check-in log captured at the start of companion conversations.",
+      "type": "object",
+      "properties": {
+        "mood": { "type": "string", "description": "Emotional state label." },
+        "intensity": { "type": "integer", "description": "Intensity 1-5." },
+        "note": { "type": "string", "description": "Optional emotional check-in note." },
+        "companionId": { "type": "string", "description": "Companion paired for this check-in." },
+        "companionName": { "type": "string", "description": "Companion name." },
+        "preferredTone": { "type": "string", "description": "Selected response tone." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["mood", "intensity", "note", "companionId", "companionName", "preferredTone", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Owner-isolated user profile and 500 registration pass status."
+    },
+    "/companion_profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/CompanionProfile" },
+      "description": "Public non-PII Boy & Girl companion/dating profiles."
+    },
+    "/users/{userId}/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/CompanionMatch" },
+      "description": "User's matched companions and active mood context."
+    },
+    "/users/{userId}/matches/{matchId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Mood-adaptive messages inside a companion conversation."
+    },
+    "/users/{userId}/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "User's rented friend and date hangout bookings."
+    },
+    "/users/{userId}/mood_logs/{moodLogId}": {
+      "schema": { "$ref": "#/entities/MoodLog" },
+      "description": "User's mood check-in history."
+    }
+  }
+}
